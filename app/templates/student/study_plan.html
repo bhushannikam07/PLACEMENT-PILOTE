@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="section-header">
+  <div>
+    <h1 style="font-size: 1.6rem;">Personalized Weekly Study Plan</h1>
+    <p class="meta-line">
+      <span>Prioritizes weakest high-weight role skills &amp; low-accuracy quiz topics</span>
+      <span aria-hidden="true">&middot;</span>
+      <span class="tabular-nums">{{ completed_items }} / {{ total_items }} tasks completed</span>
+    </p>
+  </div>
+</div>
+
+<div id="plan-alert" class="alert" role="alert" aria-live="polite" hidden></div>
+
+<section class="surface" style="margin-bottom: 1.5rem;" aria-labelledby="plan-gen-heading">
+  <h2 id="plan-gen-heading" style="font-size: 1.15rem; margin-bottom: 0.75rem;">Generate or Recompute Study Roadmap</h2>
+  <form id="plan-gen-form" class="form-inline">
+    <div class="form-row" style="min-width: 180px;">
+      <label for="plan-hours">Weekly Study Hours</label>
+      <input id="plan-hours" name="weekly_hours" type="number" min="3" max="40" step="1" value="12" required />
+    </div>
+    <div class="form-row" style="min-width: 160px;">
+      <label for="plan-weeks">Duration (Weeks)</label>
+      <select id="plan-weeks" name="weeks">
+        <option value="2">2 Weeks</option>
+        <option value="4" selected>4 Weeks</option>
+        <option value="6">6 Weeks</option>
+      </select>
+    </div>
+    <button id="plan-gen-btn" type="submit" class="btn btn-primary" data-has-existing="{{ 'true' if total_items > 0 else 'false' }}">
+      {% if total_items > 0 %}Regenerate Plan{% else %}Generate Plan{% endif %}
+    </button>
+  </form>
+</section>
+
+{% if weeks_map %}
+  {% for week_num, items in weeks_map.items() %}
+  <section class="surface" style="margin-bottom: 1.25rem;" aria-labelledby="week-{{ week_num }}-heading">
+    <h2 id="week-{{ week_num }}-heading" style="font-size: 1.15rem; margin-bottom: 0.75rem;">Week {{ week_num }}</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Focus Skill &amp; Action</th>
+            <th>Topic</th>
+            <th class="num-col">Priority</th>
+            <th class="num-col">Hours</th>
+            <th>Progress</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in items %}
+          <tr>
+            <td>
+              <strong>{{ item.action_title }}</strong>
+              <div class="field-hint">{{ item.resource_hint }}</div>
+            </td>
+            <td>{{ item.topic }}</td>
+            <td class="num-col">{{ item.priority_score }}</td>
+            <td class="num-col">{{ item.hours_allocated }}h</td>
+            <td>
+              <label for="status-{{ item.id }}" class="sr-only">Task status for {{ item.action_title }}</label>
+              <select
+                id="status-{{ item.id }}"
+                class="plan-status-select"
+                data-item-id="{{ item.id }}"
+                style="min-width: 135px;"
+              >
+                <option value="pending" {% if item.status == 'pending' %}selected{% endif %}>Pending</option>
+                <option value="in_progress" {% if item.status == 'in_progress' %}selected{% endif %}>In Progress</option>
+                <option value="completed" {% if item.status == 'completed' %}selected{% endif %}>Completed</option>
+              </select>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  {% endfor %}
+{% else %}
+<section class="surface">
+  <p style="color: var(--text-secondary);">
+    No study plan generated yet. Set your available weekly hours above and click <strong>Generate Plan</strong>.
+  </p>
+</section>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    const genForm = document.getElementById("plan-gen-form");
+    const genBtn = document.getElementById("plan-gen-btn");
+    const alertEl = document.getElementById("plan-alert");
+
+    genForm.addEventListener("submit", async function (e) {
+      e.preventDefault();
+      window.PP.clearAlert(alertEl);
+      if (genBtn.dataset.hasExisting === "true" && genBtn.dataset.armed !== "true") {
+        genBtn.dataset.armed = "true";
+        genBtn.textContent = "Confirm Replace Plan";
+        setTimeout(function () {
+          genBtn.dataset.armed = "false";
+          genBtn.textContent = "Regenerate Plan";
+        }, 4000);
+        return;
+      }
+
+      genBtn.disabled = true;
+      genBtn.textContent = "Generating...";
+      try {
+        await window.PP.apiFetch("/api/study-plan/generate", {
+          method: "POST",
+          body: JSON.stringify({
+            weekly_hours: Number(document.getElementById("plan-hours").value),
+            weeks: Number(document.getElementById("plan-weeks").value),
+          }),
+        });
+        window.location.reload();
+      } catch (err) {
+        window.PP.showAlert(alertEl, err.message, "error");
+        genBtn.disabled = false;
+        genBtn.textContent = "Regenerate Plan";
+      }
+    });
+
+    document.querySelectorAll(".plan-status-select").forEach(function (sel) {
+      sel.addEventListener("change", async function () {
+        window.PP.clearAlert(alertEl);
+        try {
+          await window.PP.apiFetch("/api/study-plan/" + sel.dataset.itemId, {
+            method: "PATCH",
+            body: JSON.stringify({ status: sel.value }),
+          });
+          window.PP.showAlert(alertEl, "Study task progress saved.", "success");
+        } catch (err) {
+          window.PP.showAlert(alertEl, err.message, "error");
+        }
+      });
+    });
+  });
+</script>
+{% endblock %}

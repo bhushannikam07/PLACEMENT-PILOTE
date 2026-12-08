@@ -1,0 +1,242 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="section-header">
+  <div>
+    <h1 style="font-size: 1.6rem;">Adaptive Mock Quiz</h1>
+    <p class="meta-line">
+      <span>72-question bank across Aptitude, SQL, Python, and CS Fundamentals</span>
+      <span aria-hidden="true">&middot;</span>
+      <span>Difficulty adapts dynamically to your streak</span>
+    </p>
+  </div>
+</div>
+
+<div id="quiz-alert" class="alert" role="alert" aria-live="polite" hidden></div>
+
+<div class="grid-2">
+  <section id="quiz-setup-card" class="surface" aria-labelledby="quiz-setup-heading">
+    <h2 id="quiz-setup-heading" style="font-size: 1.15rem; margin-bottom: 0.75rem;">Configure Quiz Session</h2>
+    <form id="quiz-start-form" class="form-grid">
+      <div class="form-row">
+        <label for="quiz-topic">Topic Focus</label>
+        <select id="quiz-topic" name="topic_filter">
+          <option value="All">All Topics (Mixed Placement Prep)</option>
+          <option value="Aptitude">Quantitative &amp; Logical Aptitude</option>
+          <option value="SQL">SQL &amp; Relational Databases</option>
+          <option value="Python">Python Programming</option>
+          <option value="CS Fundamentals">CS Fundamentals (DSA, OS, Networks)</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <label for="quiz-count">Number of Questions</label>
+        <select id="quiz-count" name="total_questions">
+          <option value="5">5 Questions (Quick Sprint)</option>
+          <option value="10" selected>10 Questions (Standard Mock)</option>
+          <option value="15">15 Questions (Deep Practice)</option>
+        </select>
+      </div>
+      <button id="quiz-start-btn" type="submit" class="btn btn-primary">Start Adaptive Quiz</button>
+    </form>
+  </section>
+
+  <section id="quiz-live-card" class="surface" aria-labelledby="quiz-live-heading">
+    <h2 id="quiz-live-heading" style="font-size: 1.15rem; margin-bottom: 0.75rem;">Live Quiz Runner</h2>
+    <div id="quiz-runner-empty" style="color: var(--text-secondary);">
+      <p>
+        Start a session on the left. Questions begin at <strong>Medium</strong> difficulty, escalate to <strong>Hard</strong> after 2 consecutive correct answers, and step down to <strong>Easy</strong> if you miss a question.
+      </p>
+      <p class="field-hint">Completing a quiz automatically recalculates your Readiness Score.</p>
+    </div>
+
+    <div id="quiz-runner-active" hidden>
+      <div class="meta-line" style="margin-bottom: 0.75rem;">
+        <span id="q-progress" class="tabular-nums">Question 1 of 10</span>
+        <span aria-hidden="true">&middot;</span>
+        <span id="q-topic-label">Topic</span>
+        <span aria-hidden="true">&middot;</span>
+        <span id="q-diff-label">Difficulty: Medium</span>
+      </div>
+
+      <p id="q-text" style="font-size: 1.05rem; font-weight: 600; margin-bottom: 1rem;"></p>
+
+      <div id="q-options" class="quiz-options" role="group" aria-label="Answer choices"></div>
+
+      <div id="q-feedback" class="alert" aria-live="polite" hidden></div>
+
+      <div class="form-inline" style="margin-top: 1rem;">
+        <button id="q-next-btn" type="button" class="btn btn-primary" hidden>Next Question</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<section class="surface" aria-labelledby="quiz-history-heading">
+  <h2 id="quiz-history-heading" style="font-size: 1.15rem; margin-bottom: 0.75rem;">Recent Quiz Sessions</h2>
+  {% if history %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Topic</th>
+          <th>Status</th>
+          <th class="num-col">Answered</th>
+          <th class="num-col">Correct</th>
+          <th class="num-col">Score</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in history %}
+        <tr>
+          <td>{{ s.topic_filter or "All Topics" }}</td>
+          <td>
+            {% if s.status == "completed" %}
+            <span class="status-ready">Completed</span>
+            {% else %}
+            <span class="status-focus">In Progress</span>
+            {% endif %}
+          </td>
+          <td class="num-col">{{ s.answered_count }} / {{ s.total_questions }}</td>
+          <td class="num-col">{{ s.correct_count }}</td>
+          <td class="num-col">{{ s.score_pct }}%</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p style="color: var(--text-secondary);">No quiz attempts recorded yet. Take your first mock quiz above.</p>
+  {% endif %}
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    const startForm = document.getElementById("quiz-start-form");
+    const startBtn = document.getElementById("quiz-start-btn");
+    const alertEl = document.getElementById("quiz-alert");
+    const emptyEl = document.getElementById("quiz-runner-empty");
+    const activeEl = document.getElementById("quiz-runner-active");
+    const progressEl = document.getElementById("q-progress");
+    const topicEl = document.getElementById("q-topic-label");
+    const diffEl = document.getElementById("q-diff-label");
+    const textEl = document.getElementById("q-text");
+    const optionsEl = document.getElementById("q-options");
+    const feedbackEl = document.getElementById("q-feedback");
+    const nextBtn = document.getElementById("q-next-btn");
+
+    const diffNames = { 1: "Easy", 2: "Medium", 3: "Hard" };
+    let currentSessionId = null;
+    let currentQuestionId = null;
+
+    async function loadNextQuestion() {
+      feedbackEl.hidden = true;
+      nextBtn.hidden = true;
+      optionsEl.textContent = "Loading question...";
+
+      const data = await window.PP.apiFetch("/api/quiz/" + currentSessionId + "/next");
+      if (data.completed) {
+        activeEl.hidden = true;
+        emptyEl.hidden = false;
+        emptyEl.textContent = "";
+        const doneMsg = document.createElement("p");
+        doneMsg.className = "status-ready";
+        doneMsg.textContent =
+          "Quiz completed: " +
+          data.correct_count +
+          "/" +
+          data.total_questions +
+          " (" +
+          data.score_pct +
+          "%). Your Readiness Score has been updated.";
+        const refreshLink = document.createElement("a");
+        refreshLink.href = "/student/dashboard";
+        refreshLink.className = "btn btn-primary btn-sm";
+        refreshLink.textContent = "View Updated Readiness";
+        emptyEl.appendChild(doneMsg);
+        emptyEl.appendChild(refreshLink);
+        return;
+      }
+
+      const q = data.question;
+      currentQuestionId = q.id;
+      progressEl.textContent = "Question " + (data.answered_count + 1) + " of " + data.total_questions;
+      topicEl.textContent = q.topic;
+      diffEl.textContent = "Difficulty: " + (diffNames[q.difficulty] || "Medium");
+      textEl.textContent = q.question_text;
+
+      optionsEl.textContent = "";
+      q.options.forEach(function (optText, idx) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "quiz-option-btn";
+        btn.textContent = String.fromCharCode(65 + idx) + ". " + optText;
+        btn.addEventListener("click", function () {
+          submitAnswer(idx, btn);
+        });
+        optionsEl.appendChild(btn);
+      });
+    }
+
+    async function submitAnswer(selectedIndex, clickedBtn) {
+      const buttons = optionsEl.querySelectorAll("button");
+      buttons.forEach(function (b) {
+        b.disabled = true;
+      });
+      clickedBtn.setAttribute("aria-pressed", "true");
+
+      try {
+        const res = await window.PP.apiFetch("/api/quiz/" + currentSessionId + "/answer", {
+          method: "POST",
+          body: JSON.stringify({
+            question_id: currentQuestionId,
+            selected_index: selectedIndex,
+          }),
+        });
+        feedbackEl.className = "alert " + (res.is_correct ? "alert-success" : "alert-error");
+        const statusWord = res.is_correct ? "Correct" : "Incorrect";
+        const nextTier = diffNames[res.next_difficulty] || "Medium";
+        feedbackEl.textContent =
+          statusWord +
+          " — " +
+          res.explanation +
+          (res.completed ? " Session complete!" : " Next adaptive tier: " + nextTier + ".");
+        feedbackEl.hidden = false;
+        nextBtn.textContent = res.completed ? "Finish & View Summary" : "Next Question";
+        nextBtn.hidden = false;
+        nextBtn.focus();
+      } catch (err) {
+        window.PP.showAlert(alertEl, err.message, "error");
+      }
+    }
+
+    startForm.addEventListener("submit", async function (e) {
+      e.preventDefault();
+      window.PP.clearAlert(alertEl);
+      startBtn.disabled = true;
+      try {
+        const res = await window.PP.apiFetch("/api/quiz/start", {
+          method: "POST",
+          body: JSON.stringify({
+            topic_filter: document.getElementById("quiz-topic").value,
+            total_questions: Number(document.getElementById("quiz-count").value),
+          }),
+        });
+        currentSessionId = res.session_id;
+        emptyEl.hidden = true;
+        activeEl.hidden = false;
+        await loadNextQuestion();
+      } catch (err) {
+        window.PP.showAlert(alertEl, err.message, "error");
+      } finally {
+        startBtn.disabled = false;
+      }
+    });
+
+    nextBtn.addEventListener("click", function () {
+      loadNextQuestion();
+    });
+  });
+</script>
+{% endblock %}

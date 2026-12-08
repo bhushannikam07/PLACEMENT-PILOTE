@@ -1,0 +1,201 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="section-header">
+  <div>
+    <h1 style="font-size: 1.6rem;">Resume ATS Analyzer</h1>
+    <p class="meta-line">
+      <span>Target Role: {{ user.target_role.title if user.target_role else "Software Developer" }}</span>
+      <span aria-hidden="true">&middot;</span>
+      <span>Rule-based keyword, section, action verb &amp; impact scoring</span>
+    </p>
+  </div>
+</div>
+
+<div id="resume-alert" class="alert" role="alert" aria-live="polite" hidden></div>
+
+<div class="grid-2">
+  <section class="surface" aria-labelledby="resume-input-heading">
+    <h2 id="resume-input-heading" style="font-size: 1.15rem; margin-bottom: 0.75rem;">Submit Resume for ATS Scoring</h2>
+
+    <form id="resume-text-form" class="form-grid" novalidate>
+      <div class="form-row">
+        <label for="resume-text">Paste Resume Text (up to 30,000 characters)</label>
+        <textarea id="resume-text" name="raw_text" placeholder="Paste your Education, Skills, Experience/Projects, and Achievements text here...">{{ latest.raw_text if latest else "" }}</textarea>
+      </div>
+      <div class="form-inline">
+        <button id="analyze-text-btn" type="submit" class="btn btn-primary">Analyze Pasted Text</button>
+      </div>
+    </form>
+
+    <hr class="divider" />
+
+    <form id="resume-file-form" class="form-grid" novalidate>
+      <div class="form-row">
+        <label for="resume-file">Or Upload Plain-Text Resume (.txt or .md, max 100 KB)</label>
+        <input id="resume-file" name="file" type="file" accept=".txt,.md,text/plain,text/markdown" />
+      </div>
+      <div>
+        <button id="analyze-file-btn" type="submit" class="btn btn-secondary">Upload &amp; Analyze File</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="surface" aria-labelledby="ats-breakdown-heading">
+    <h2 id="ats-breakdown-heading" style="font-size: 1.15rem; margin-bottom: 0.75rem;">Latest ATS Diagnostic</h2>
+    {% if latest %}
+    <div class="grid-2" style="margin-bottom: 1rem;">
+      <div>
+        <p class="kpi-label">Overall ATS Score</p>
+        <p class="kpi-value tabular-nums">{{ latest.ats_score }} / 100</p>
+      </div>
+      <div>
+        <p class="kpi-label">Keyword Match</p>
+        <p class="kpi-value tabular-nums">{{ latest.keyword_match_pct }}%</p>
+      </div>
+    </div>
+
+    <div class="table-wrap" style="margin-bottom: 1rem;">
+      <table>
+        <thead>
+          <tr>
+            <th>ATS Criterion</th>
+            <th class="num-col">Score</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Role Keyword Coverage (40%)</td>
+            <td class="num-col">{{ latest.keyword_match_pct }}%</td>
+          </tr>
+          <tr>
+            <td>Section Completeness (25%)</td>
+            <td class="num-col">{{ latest.section_score }}%</td>
+          </tr>
+          <tr>
+            <td>Action Verbs Density (20%)</td>
+            <td class="num-col">{{ latest.verb_score }}%</td>
+          </tr>
+          <tr>
+            <td>Quantified Impact Metrics (15%)</td>
+            <td class="num-col">{{ latest.impact_score }}%</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p style="font-size: 0.875rem; margin-bottom: 0.5rem;">
+      <strong>Matched Keywords ({{ latest.matched_keywords_json | length }}):</strong>
+      <span style="color: var(--success);">
+        {{ latest.matched_keywords_json | join(", ") if latest.matched_keywords_json else "None detected yet" }}
+      </span>
+    </p>
+    <p style="font-size: 0.875rem; margin-bottom: 0.85rem;">
+      <strong>Missing Keywords ({{ latest.missing_keywords_json | length }}):</strong>
+      <span style="color: var(--warning);">
+        {{ latest.missing_keywords_json[:10] | join(", ") if latest.missing_keywords_json else "All core keywords matched" }}
+      </span>
+    </p>
+
+    <h3 style="font-size: 1rem;">Actionable Suggestions</h3>
+    <ul style="margin: 0.35rem 0 0 1.2rem; padding: 0; color: var(--text-secondary); font-size: 0.9rem;">
+      {% for sug in latest.suggestions_json %}
+      <li style="margin-bottom: 0.35rem;">{{ sug }}</li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p style="color: var(--text-secondary);">
+      No resume has been analyzed yet. Paste your resume text or upload a <code>.txt</code>/<code>.md</code> file to receive an instant ATS breakdown.
+    </p>
+    {% endif %}
+  </section>
+</div>
+
+{% if history %}
+<section class="surface" aria-labelledby="resume-history-heading">
+  <h2 id="resume-history-heading" style="font-size: 1.15rem; margin-bottom: 0.75rem;">Recent Resume Scans</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Source</th>
+          <th class="num-col">ATS Score</th>
+          <th class="num-col">Keywords</th>
+          <th class="num-col">Sections</th>
+          <th class="num-col">Impact</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in history %}
+        <tr>
+          <td>{{ item.filename }}</td>
+          <td class="num-col">{{ item.ats_score }}</td>
+          <td class="num-col">{{ item.keyword_match_pct }}%</td>
+          <td class="num-col">{{ item.section_score }}%</td>
+          <td class="num-col">{{ item.impact_score }}%</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    const alertEl = document.getElementById("resume-alert");
+    const textForm = document.getElementById("resume-text-form");
+    const fileForm = document.getElementById("resume-file-form");
+    const textBtn = document.getElementById("analyze-text-btn");
+    const fileBtn = document.getElementById("analyze-file-btn");
+
+    textForm.addEventListener("submit", async function (e) {
+      e.preventDefault();
+      window.PP.clearAlert(alertEl);
+      textBtn.disabled = true;
+      textBtn.textContent = "Scoring...";
+      try {
+        await window.PP.apiFetch("/api/student/resume/analyze", {
+          method: "POST",
+          body: JSON.stringify({
+            raw_text: document.getElementById("resume-text").value,
+            filename: "pasted_resume.txt",
+          }),
+        });
+        window.location.reload();
+      } catch (err) {
+        window.PP.showAlert(alertEl, err.message, "error");
+        textBtn.disabled = false;
+        textBtn.textContent = "Analyze Pasted Text";
+      }
+    });
+
+    fileForm.addEventListener("submit", async function (e) {
+      e.preventDefault();
+      window.PP.clearAlert(alertEl);
+      const fileInput = document.getElementById("resume-file");
+      if (!fileInput.files || !fileInput.files[0]) {
+        window.PP.showAlert(alertEl, "Please select a .txt or .md file first.", "error");
+        return;
+      }
+      fileBtn.disabled = true;
+      fileBtn.textContent = "Uploading...";
+      try {
+        const fd = new FormData();
+        fd.append("file", fileInput.files[0]);
+        await window.PP.apiFetch("/api/student/resume/upload", {
+          method: "POST",
+          body: fd,
+        });
+        window.location.reload();
+      } catch (err) {
+        window.PP.showAlert(alertEl, err.message, "error");
+        fileBtn.disabled = false;
+        fileBtn.textContent = "Upload & Analyze File";
+      }
+    });
+  });
+</script>
+{% endblock %}

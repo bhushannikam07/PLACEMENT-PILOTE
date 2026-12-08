@@ -1,0 +1,189 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="section-header">
+  <div>
+    <h1 style="font-size: 1.6rem;">Skills &amp; Role Gap Matrix</h1>
+    <p class="meta-line">
+      <span>Target Role: {{ user.target_role.title if user.target_role else "Unassigned" }}</span>
+      <span aria-hidden="true">&middot;</span>
+      <span class="tabular-nums">Skill Match Score: {{ breakdown.skill_score }}%</span>
+    </p>
+  </div>
+</div>
+
+<div id="skills-alert" class="alert" role="alert" aria-live="polite" hidden></div>
+
+<div class="grid-2">
+  <section class="surface" aria-labelledby="add-skill-heading">
+    <h2 id="add-skill-heading" style="font-size: 1.15rem; margin-bottom: 0.75rem;">Add or Update Skill Proficiency</h2>
+    <form id="skill-form" class="form-grid" novalidate>
+      <div class="form-row">
+        <label for="skill-name">Skill Name</label>
+        <input id="skill-name" name="skill_name" type="text" required maxlength="80" placeholder="e.g. Python, SQL, Data Structures & Algorithms" list="role-skill-suggestions" />
+        <datalist id="role-skill-suggestions">
+          {% for g in breakdown.gap_details %}
+          <option value="{{ g.skill_name }}"></option>
+          {% endfor %}
+        </datalist>
+      </div>
+      <div class="grid-2" style="margin-bottom: 0;">
+        <div class="form-row">
+          <label for="skill-category">Category</label>
+          <select id="skill-category" name="category">
+            <option value="Programming">Programming</option>
+            <option value="Databases">Databases</option>
+            <option value="CS Core">CS Core</option>
+            <option value="Analytics">Analytics</option>
+            <option value="Engineering">Engineering</option>
+            <option value="Aptitude">Aptitude</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <label for="skill-proficiency">Proficiency (1 = Beginner, 5 = Expert)</label>
+          <select id="skill-proficiency" name="proficiency">
+            <option value="1">1 - Awareness</option>
+            <option value="2">2 - Basic Practice</option>
+            <option value="3" selected>3 - Intermediate</option>
+            <option value="4">4 - Interview Ready</option>
+            <option value="5">5 - Advanced Mastery</option>
+          </select>
+        </div>
+      </div>
+      <button id="skill-submit" type="submit" class="btn btn-primary">Save Skill Rating</button>
+    </form>
+  </section>
+
+  <section class="surface" aria-labelledby="gap-compare-heading">
+    <h2 id="gap-compare-heading" style="font-size: 1.15rem; margin-bottom: 0.75rem;">Comparison vs. Role Benchmark</h2>
+    {% if breakdown.gap_details %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Required Skill</th>
+            <th class="num-col">Yours</th>
+            <th class="num-col">Target</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for g in breakdown.gap_details %}
+          <tr>
+            <td>{{ g.skill_name }}</td>
+            <td class="num-col">{{ g.current_proficiency }}/5</td>
+            <td class="num-col">{{ g.required_proficiency }}/5</td>
+            <td>
+              {% if g.gap_levels == 0 %}
+              <span class="status-ready">On Target</span>
+              {% elif g.gap_levels == 1 %}
+              <span class="status-focus">Need +1</span>
+              {% else %}
+              <span class="status-risk">Need +{{ g.gap_levels }}</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p style="color: var(--text-muted);">Choose a target role on your dashboard to view benchmark skills.</p>
+    {% endif %}
+  </section>
+</div>
+
+<section class="surface" aria-labelledby="my-skills-heading">
+  <h2 id="my-skills-heading" style="font-size: 1.15rem; margin-bottom: 0.75rem;">Your Logged Skills ({{ user.skills | length }})</h2>
+  {% if user.skills %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Skill</th>
+          <th>Category</th>
+          <th class="num-col">Proficiency</th>
+          <th style="text-align: right;">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in user.skills %}
+        <tr>
+          <td><strong>{{ s.skill_name }}</strong></td>
+          <td style="color: var(--text-secondary);">{{ s.category }}</td>
+          <td class="num-col">{{ s.proficiency }} / 5</td>
+          <td style="text-align: right;">
+            <button
+              type="button"
+              class="btn btn-danger btn-sm delete-skill-btn"
+              data-skill-id="{{ s.id }}"
+              data-skill-name="{{ s.skill_name }}"
+            >
+              Remove
+            </button>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p style="color: var(--text-secondary);">
+    You have not added any skills yet. Use the form above to record your current proficiency levels.
+  </p>
+  {% endif %}
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    const form = document.getElementById("skill-form");
+    const alertEl = document.getElementById("skills-alert");
+    const submitBtn = document.getElementById("skill-submit");
+
+    form.addEventListener("submit", async function (e) {
+      e.preventDefault();
+      window.PP.clearAlert(alertEl);
+      submitBtn.disabled = true;
+      try {
+        await window.PP.apiFetch("/api/student/skills", {
+          method: "POST",
+          body: JSON.stringify({
+            skill_name: document.getElementById("skill-name").value.trim(),
+            category: document.getElementById("skill-category").value,
+            proficiency: Number(document.getElementById("skill-proficiency").value),
+          }),
+        });
+        window.location.reload();
+      } catch (err) {
+        window.PP.showAlert(alertEl, err.message, "error");
+        submitBtn.disabled = false;
+      }
+    });
+
+    document.querySelectorAll(".delete-skill-btn").forEach(function (btn) {
+      btn.addEventListener("click", async function () {
+        const name = btn.dataset.skillName;
+        if (btn.dataset.armed !== "true") {
+          btn.dataset.armed = "true";
+          btn.textContent = "Confirm Remove";
+          setTimeout(function () {
+            btn.dataset.armed = "false";
+            btn.textContent = "Remove";
+          }, 4000);
+          return;
+        }
+        try {
+          await window.PP.apiFetch("/api/student/skills/" + btn.dataset.skillId, {
+            method: "DELETE",
+          });
+          window.location.reload();
+        } catch (err) {
+          window.PP.showAlert(alertEl, "Could not remove " + name + ": " + err.message, "error");
+        }
+      });
+    });
+  });
+</script>
+{% endblock %}

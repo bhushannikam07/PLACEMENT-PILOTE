@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+
+{% block public_content %}
+<div class="auth-container">
+  <div class="surface">
+    <h1 style="font-size: 1.5rem; margin-bottom: 0.35rem;">Sign in to PlacementPilot</h1>
+    <p style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 1.25rem;">
+      Access your student readiness workspace or the TPO cohort dashboard.
+    </p>
+
+    <div id="login-alert" class="alert" role="alert" aria-live="polite" hidden></div>
+
+    <form id="login-form" class="form-grid" novalidate>
+      <div class="form-row">
+        <label for="login-email">Campus Email</label>
+        <input id="login-email" name="email" type="email" autocomplete="email" required placeholder="student@campus.edu" />
+      </div>
+      <div class="form-row">
+        <label for="login-password">Password</label>
+        <input id="login-password" name="password" type="password" autocomplete="current-password" required />
+      </div>
+      <button id="login-submit" type="submit" class="btn btn-primary">Sign In</button>
+    </form>
+
+    <hr class="divider" />
+
+    <div>
+      <h2 style="font-size: 0.95rem; margin-bottom: 0.5rem;">Quick Demo Access</h2>
+      <p class="field-hint" style="margin-bottom: 0.75rem;">
+        Prefill seeded demo credentials to explore either role immediately:
+      </p>
+      <div class="form-inline">
+        <button type="button" class="btn btn-secondary btn-sm" id="fill-student-demo">
+          Fill Demo Student
+        </button>
+        <button type="button" class="btn btn-secondary btn-sm" id="fill-admin-demo">
+          Fill Demo TPO Admin
+        </button>
+      </div>
+      <p class="field-hint" style="margin-top: 0.6rem;">
+        New student? <a href="/register">Create your account</a>
+      </p>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    const form = document.getElementById("login-form");
+    const emailEl = document.getElementById("login-email");
+    const passEl = document.getElementById("login-password");
+    const alertEl = document.getElementById("login-alert");
+    const submitBtn = document.getElementById("login-submit");
+
+    document.getElementById("fill-student-demo").addEventListener("click", function () {
+      emailEl.value = "student@campus.edu";
+      passEl.value = "StudentPilot@2026";
+      emailEl.focus();
+    });
+
+    document.getElementById("fill-admin-demo").addEventListener("click", function () {
+      emailEl.value = "tpo@campus.edu";
+      passEl.value = "PlacementAdmin@2026";
+      emailEl.focus();
+    });
+
+    form.addEventListener("submit", async function (e) {
+      e.preventDefault();
+      window.PP.clearAlert(alertEl);
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Signing in...";
+      try {
+        const user = await window.PP.apiFetch("/api/auth/login", {
+          method: "POST",
+          body: JSON.stringify({
+            email: emailEl.value.trim(),
+            password: passEl.value,
+          }),
+        });
+        window.location.href = user.role === "admin" ? "/admin/dashboard" : "/student/dashboard";
+      } catch (err) {
+        window.PP.showAlert(alertEl, err.message, "error");
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Sign In";
+      }
+    });
+  });
+</script>
+{% endblock %}

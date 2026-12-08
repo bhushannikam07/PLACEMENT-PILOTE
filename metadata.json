@@ -1,0 +1,6 @@
+{
+  "name": "PlacementPilot",
+  "description": "Campus placement readiness, ATS resume scoring, skill-gap analytics, adaptive mock quizzes, and TPO cohort intelligence.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

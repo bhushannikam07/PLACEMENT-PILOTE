@@ -1,0 +1,118 @@
+[
+  {
+    "slug": "software-developer",
+    "title": "Software Developer",
+    "description": "Full-stack and backend engineering roles requiring DSA, OOP, databases, APIs, and system fundamentals.",
+    "required_skills": [
+      {"name": "Python", "category": "Programming", "weight": 0.22, "min_proficiency": 4, "quiz_topic": "Python"},
+      {"name": "Data Structures & Algorithms", "category": "CS Core", "weight": 0.25, "min_proficiency": 4, "quiz_topic": "CS Fundamentals"},
+      {"name": "SQL", "category": "Databases", "weight": 0.18, "min_proficiency": 3, "quiz_topic": "SQL"},
+      {"name": "System Design & OOP", "category": "Architecture", "weight": 0.15, "min_proficiency": 3, "quiz_topic": "CS Fundamentals"},
+      {"name": "Git & Testing", "category": "Engineering", "weight": 0.10, "min_proficiency": 3, "quiz_topic": "CS Fundamentals"},
+      {"name": "Quantitative Aptitude", "category": "Aptitude", "weight": 0.10, "min_proficiency": 3, "quiz_topic": "Aptitude"}
+    ],
+    "resume_keywords": [
+      "python", "java", "c++", "javascript", "typescript", "sql", "fastapi", "django",
+      "react", "rest", "api", "git", "docker", "unit test", "pytest", "algorithms",
+      "data structures", "oop", "microservices", "ci/cd", "postgresql", "linux"
+    ],
+    "quiz_topics": {
+      "CS Fundamentals": 0.35,
+      "Python": 0.30,
+      "SQL": 0.20,
+      "Aptitude": 0.15
+    }
+  },
+  {
+    "slug": "data-analyst",
+    "title": "Data Analyst",
+    "description": "Business intelligence, exploratory analytics, SQL querying, Python data wrangling, and quantitative reasoning.",
+    "required_skills": [
+      {"name": "SQL", "category": "Databases", "weight": 0.28, "min_proficiency": 4, "quiz_topic": "SQL"},
+      {"name": "Python", "category": "Programming", "weight": 0.22, "min_proficiency": 4, "quiz_topic": "Python"},
+      {"name": "Statistics & Probability", "category": "Analytics", "weight": 0.20, "min_proficiency": 4, "quiz_topic": "Aptitude"},
+      {"name": "Excel & BI Dashboards", "category": "Visualization", "weight": 0.15, "min_proficiency": 3, "quiz_topic": "Aptitude"},
+      {"name": "Data Cleaning & ETL", "category": "Engineering", "weight": 0.15, "min_proficiency": 3, "quiz_topic": "SQL"}
+    ],
+    "resume_keywords": [
+      "sql", "python", "pandas", "numpy", "tableau", "power bi", "excel", "statistics",
+      "a/b testing", "etl", "dashboard", "kpi", "cohort", "regression", "visualization",
+      "postgresql", "bigquery", "data cleaning", "forecasting", "reporting"
+    ],
+    "quiz_topics": {
+      "SQL": 0.35,
+      "Aptitude": 0.30,
+      "Python": 0.25,
+      "CS Fundamentals": 0.10
+    }
+  },
+  {
+    "slug": "ml-engineer",
+    "title": "Machine Learning Engineer",
+    "description": "Applied machine learning, model evaluation, Python numerical computing, SQL pipelines, and algorithm complexity.",
+    "required_skills": [
+      {"name": "Python", "category": "Programming", "weight": 0.25, "min_proficiency": 4, "quiz_topic": "Python"},
+      {"name": "Machine Learning", "category": "AI/ML", "weight": 0.25, "min_proficiency": 4, "quiz_topic": "Python"},
+      {"name": "Statistics & Linear Algebra", "category": "Mathematics", "weight": 0.20, "min_proficiency": 4, "quiz_topic": "Aptitude"},
+      {"name": "SQL", "category": "Databases", "weight": 0.15, "min_proficiency": 3, "quiz_topic": "SQL"},
+      {"name": "Data Structures & Algorithms", "category": "CS Core", "weight": 0.15, "min_proficiency": 3, "quiz_topic": "CS Fundamentals"}
+    ],
+    "resume_keywords": [
+      "python", "scikit-learn", "pytorch", "tensorflow", "pandas", "numpy", "sql",
+      "machine learning", "deep learning", "nlp", "feature engineering", "cross-validation",
+      "precision", "recall", "f1", "fastapi", "docker", "mlops", "statistics", "embeddings"
+    ],
+    "quiz_topics": {
+      "Python": 0.35,
+      "Aptitude": 0.25,
+      "CS Fundamentals": 0.20,
+      "SQL": 0.20
+    }
+  },
+  {
+    "slug": "cloud-devops",
+    "title": "Cloud & DevOps Engineer",
+    "description": "Infrastructure automation, networking, OS internals, CI/CD pipelines, scripting, and database reliability.",
+    "required_skills": [
+      {"name": "Linux & OS Internals", "category": "Systems", "weight": 0.25, "min_proficiency": 4, "quiz_topic": "CS Fundamentals"},
+      {"name": "Python", "category": "Scripting", "weight": 0.20, "min_proficiency": 3, "quiz_topic": "Python"},
+      {"name": "Networking & Security", "category": "Systems", "weight": 0.20, "min_proficiency": 4, "quiz_topic": "CS Fundamentals"},
+      {"name": "Docker & CI/CD", "category": "Cloud", "weight": 0.20, "min_proficiency": 3, "quiz_topic": "CS Fundamentals"},
+      {"name": "SQL", "category": "Databases", "weight": 0.15, "min_proficiency": 3, "quiz_topic": "SQL"}
+    ],
+    "resume_keywords": [
+      "linux", "docker", "kubernetes", "aws", "gcp", "terraform", "ci/cd", "github actions",
+      "python", "bash", "nginx", "monitoring", "prometheus", "sql", "networking", "dns",
+      "tls", "load balancing", "automation", "cloud run"
+    ],
+    "quiz_topics": {
+      "CS Fundamentals": 0.45,
+      "Python": 0.25,
+      "SQL": 0.15,
+      "Aptitude": 0.15
+    }
+  },
+  {
+    "slug": "qa-automation",
+    "title": "QA & Automation Engineer",
+    "description": "Automated test engineering, API validation, SQL data verification, Python scripting, and defect analytics.",
+    "required_skills": [
+      {"name": "Python", "category": "Programming", "weight": 0.25, "min_proficiency": 4, "quiz_topic": "Python"},
+      {"name": "Test Automation & Pytest", "category": "Quality", "weight": 0.25, "min_proficiency": 4, "quiz_topic": "CS Fundamentals"},
+      {"name": "SQL", "category": "Databases", "weight": 0.20, "min_proficiency": 3, "quiz_topic": "SQL"},
+      {"name": "API & Integration Testing", "category": "Engineering", "weight": 0.15, "min_proficiency": 3, "quiz_topic": "CS Fundamentals"},
+      {"name": "Logical Aptitude", "category": "Aptitude", "weight": 0.15, "min_proficiency": 3, "quiz_topic": "Aptitude"}
+    ],
+    "resume_keywords": [
+      "pytest", "selenium", "playwright", "python", "sql", "api testing", "postman",
+      "regression", "ci/cd", "test plan", "bug tracking", "jira", "automation",
+      "coverage", "integration testing", "performance testing", "rest", "git"
+    ],
+    "quiz_topics": {
+      "Python": 0.30,
+      "CS Fundamentals": 0.30,
+      "SQL": 0.20,
+      "Aptitude": 0.20
+    }
+  }
+]

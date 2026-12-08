@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+
+{% block public_content %}
+<div class="auth-container">
+  <div class="surface">
+    <h1 style="font-size: 1.5rem; margin-bottom: 0.35rem;">Create Student Account</h1>
+    <p style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 1.25rem;">
+      Select your branch and target placement role to start tracking readiness.
+    </p>
+
+    <div id="register-alert" class="alert" role="alert" aria-live="polite" hidden></div>
+
+    <form id="register-form" class="form-grid" novalidate>
+      <div class="form-row">
+        <label for="reg-name">Full Name</label>
+        <input id="reg-name" name="full_name" type="text" autocomplete="name" required minlength="2" maxlength="120" />
+      </div>
+      <div class="form-row">
+        <label for="reg-email">Campus Email</label>
+        <input id="reg-email" name="email" type="email" autocomplete="email" required />
+      </div>
+      <div class="form-row">
+        <label for="reg-password">Password (min 8 characters)</label>
+        <input id="reg-password" name="password" type="password" autocomplete="new-password" required minlength="8" />
+      </div>
+      <div class="grid-2" style="margin-bottom: 0;">
+        <div class="form-row">
+          <label for="reg-branch">Branch</label>
+          <select id="reg-branch" name="branch">
+            <option value="CSE">CSE</option>
+            <option value="IT">IT</option>
+            <option value="ECE">ECE</option>
+            <option value="AI/DS">AI/DS</option>
+            <option value="Mechanical">Mechanical</option>
+            <option value="EEE">EEE</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <label for="reg-year">Graduation Year</label>
+          <input id="reg-year" name="graduation_year" type="number" value="2027" min="2024" max="2032" required />
+        </div>
+      </div>
+      <div class="form-row">
+        <label for="reg-role">Target Placement Role</label>
+        <select id="reg-role" name="target_role_id">
+          {% for role in roles %}
+          <option value="{{ role.id }}">{{ role.title }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <button id="register-submit" type="submit" class="btn btn-primary">Create Account</button>
+    </form>
+
+    <p class="field-hint" style="margin-top: 1rem;">
+      Already registered? <a href="/login">Sign in here</a>
+    </p>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    const form = document.getElementById("register-form");
+    const alertEl = document.getElementById("register-alert");
+    const submitBtn = document.getElementById("register-submit");
+
+    form.addEventListener("submit", async function (e) {
+      e.preventDefault();
+      window.PP.clearAlert(alertEl);
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Creating account...";
+      try {
+        await window.PP.apiFetch("/api/auth/register", {
+          method: "POST",
+          body: JSON.stringify({
+            full_name: document.getElementById("reg-name").value.trim(),
+            email: document.getElementById("reg-email").value.trim(),
+            password: document.getElementById("reg-password").value,
+            branch: document.getElementById("reg-branch").value,
+            graduation_year: Number(document.getElementById("reg-year").value),
+            target_role_id: Number(document.getElementById("reg-role").value),
+          }),
+        });
+        window.location.href = "/student/dashboard";
+      } catch (err) {
+        window.PP.showAlert(alertEl, err.message, "error");
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Create Account";
+      }
+    });
+  });
+</script>
+{% endblock %}

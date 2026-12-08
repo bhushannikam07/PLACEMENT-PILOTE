@@ -1,0 +1,257 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="section-header">
+  <div>
+    <h1 style="font-size: 1.6rem;">Cohort Readiness &amp; Placement Analytics</h1>
+    <p class="meta-line">
+      <span>Training &amp; Placement Officer Console</span>
+      <span aria-hidden="true">&middot;</span>
+      <span>At-risk rule: Overall &lt; 50%, Quiz &lt; 45%, or 2+ severe core gaps</span>
+    </p>
+  </div>
+  <a
+    class="btn btn-primary btn-sm"
+    href="/api/admin/export.csv?{% if selected_role_id %}role_id={{ selected_role_id }}&amp;{% endif %}{% if selected_branch and selected_branch != 'All' %}branch={{ selected_branch }}&amp;{% endif %}{% if risk_only %}risk_only=true{% endif %}"
+  >
+    Export Cohort CSV
+  </a>
+</div>
+
+<!-- Filter Toolbar -->
+<section class="surface" style="margin-bottom: 1.5rem;" aria-label="Cohort filters">
+  <form method="get" action="/admin/dashboard" class="form-inline">
+    <div class="form-row" style="min-width: 210px;">
+      <label for="filter-role">Target Role</label>
+      <select id="filter-role" name="role_id">
+        <option value="">All Roles</option>
+        {% for role in roles %}
+        <option value="{{ role.id }}" {% if selected_role_id == role.id %}selected{% endif %}>
+          {{ role.title }}
+        </option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="form-row" style="min-width: 160px;">
+      <label for="filter-branch">Branch</label>
+      <select id="filter-branch" name="branch">
+        {% for b in branches %}
+        <option value="{{ b }}" {% if selected_branch == b %}selected{% endif %}>{{ b }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="form-row" style="min-width: 170px;">
+      <label for="filter-risk">Cohort Segment</label>
+      <select id="filter-risk" name="risk_only">
+        <option value="false" {% if not risk_only %}selected{% endif %}>All Students</option>
+        <option value="true" {% if risk_only %}selected{% endif %}>At-Risk Only</option>
+      </select>
+    </div>
+
+    <button type="submit" class="btn btn-secondary">Apply Filters</button>
+    <a href="/admin/dashboard" class="btn btn-secondary">Reset</a>
+  </form>
+</section>
+
+<!-- 4-Column Cohort KPIs -->
+<section class="grid-kpis" aria-label="Cohort KPIs">
+  <div class="surface">
+    <p class="kpi-label">Filtered Students</p>
+    <p class="kpi-value tabular-nums">{{ analytics.total_students }}</p>
+    <p class="kpi-sub">Active final-year cohort</p>
+  </div>
+  <div class="surface">
+    <p class="kpi-label">Avg Readiness Score</p>
+    <p class="kpi-value tabular-nums">{{ analytics.avg_readiness }}%</p>
+    <p class="kpi-sub">Composite cohort mean</p>
+  </div>
+  <div class="surface">
+    <p class="kpi-label">Job Ready (&ge; 60%)</p>
+    <p class="kpi-value tabular-nums">{{ analytics.ready_count }}</p>
+    <p class="kpi-sub"><span class="status-ready">Interview pipeline</span></p>
+  </div>
+  <div class="surface">
+    <p class="kpi-label">Flagged At-Risk</p>
+    <p class="kpi-value tabular-nums">{{ analytics.at_risk_count }}</p>
+    <p class="kpi-sub"><span class="status-risk">Needs mentoring</span></p>
+  </div>
+</section>
+
+<!-- Charts Row 1 -->
+<section class="grid-2">
+  <div class="surface">
+    <h2 style="font-size: 1.1rem; margin-bottom: 0.75rem;">Readiness Distribution</h2>
+    <div class="chart-box">
+      <canvas
+        id="chart-distribution"
+        role="img"
+        aria-label="Bar chart of cohort readiness distribution across four score bands"
+        data-payload='{{ analytics.distribution | tojson }}'
+      ></canvas>
+    </div>
+    <details style="margin-top: 0.75rem;">
+      <summary style="cursor: pointer; font-size: 0.85rem; color: var(--text-secondary);">View accessible data table</summary>
+      <div class="table-wrap" style="margin-top: 0.5rem;">
+        <table>
+          <thead><tr><th>Score Band</th><th class="num-col">Students</th></tr></thead>
+          <tbody>
+            {% for band, cnt in analytics.distribution.items() %}
+            <tr><td>{{ band }}</td><td class="num-col">{{ cnt }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </details>
+  </div>
+
+  <div class="surface">
+    <h2 style="font-size: 1.1rem; margin-bottom: 0.75rem;">Most Common Skill Gaps</h2>
+    <div class="chart-box">
+      <canvas
+        id="chart-gaps"
+        role="img"
+        aria-label="Horizontal bar chart of top missing skills across the student cohort"
+        data-payload='{{ analytics.top_skill_gaps | tojson }}'
+      ></canvas>
+    </div>
+    <details style="margin-top: 0.75rem;">
+      <summary style="cursor: pointer; font-size: 0.85rem; color: var(--text-secondary);">View accessible data table</summary>
+      <div class="table-wrap" style="margin-top: 0.5rem;">
+        <table>
+          <thead><tr><th>Skill</th><th class="num-col">Students with Gap</th></tr></thead>
+          <tbody>
+            {% for g in analytics.top_skill_gaps %}
+            <tr><td>{{ g.skill_name }}</td><td class="num-col">{{ g.student_count }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </details>
+  </div>
+</section>
+
+<!-- Charts Row 2 -->
+<section class="grid-2">
+  <div class="surface">
+    <h2 style="font-size: 1.1rem; margin-bottom: 0.75rem;">Quiz Performance by Topic</h2>
+    <div class="chart-box">
+      <canvas
+        id="chart-topics"
+        role="img"
+        aria-label="Bar chart of average cohort quiz accuracy by topic"
+        data-payload='{{ analytics.topic_performance | tojson }}'
+      ></canvas>
+    </div>
+    <details style="margin-top: 0.75rem;">
+      <summary style="cursor: pointer; font-size: 0.85rem; color: var(--text-secondary);">View accessible data table</summary>
+      <div class="table-wrap" style="margin-top: 0.5rem;">
+        <table>
+          <thead><tr><th>Topic</th><th class="num-col">Avg Accuracy</th><th class="num-col">Attempts</th></tr></thead>
+          <tbody>
+            {% for t in analytics.topic_performance %}
+            <tr><td>{{ t.topic }}</td><td class="num-col">{{ t.avg_accuracy_pct }}%</td><td class="num-col">{{ t.attempts }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </details>
+  </div>
+
+  <div class="surface">
+    <h2 style="font-size: 1.1rem; margin-bottom: 0.75rem;">Cohort Readiness Trend Over Time</h2>
+    <div class="chart-box">
+      <canvas
+        id="chart-trend"
+        role="img"
+        aria-label="Line chart showing cohort average readiness over recent assessment snapshots"
+        data-payload='{{ analytics.trend | tojson }}'
+      ></canvas>
+    </div>
+    <details style="margin-top: 0.75rem;">
+      <summary style="cursor: pointer; font-size: 0.85rem; color: var(--text-secondary);">View accessible data table</summary>
+      <div class="table-wrap" style="margin-top: 0.5rem;">
+        <table>
+          <thead><tr><th>Date</th><th class="num-col">Cohort Mean Readiness</th></tr></thead>
+          <tbody>
+            {% for pt in analytics.trend %}
+            <tr><td>{{ pt.date }}</td><td class="num-col">{{ pt.avg_readiness }}%</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </details>
+  </div>
+</section>
+
+<!-- Student Readiness & At-Risk Roster -->
+<section class="surface" aria-labelledby="roster-heading">
+  <div class="section-header">
+    <h2 id="roster-heading" style="font-size: 1.15rem;">Student Readiness Roster ({{ students_page.total }} matching)</h2>
+    <span class="meta-line">Page {{ students_page.page }} of {{ students_page.total_pages }}</span>
+  </div>
+
+  {% if students_page["items"] %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Student</th>
+          <th>Branch</th>
+          <th>Target Role</th>
+          <th class="num-col">Readiness</th>
+          <th class="num-col">Skills</th>
+          <th class="num-col">Quiz</th>
+          <th class="num-col">Resume</th>
+          <th>Risk Status &amp; Primary Gaps</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for st in students_page["items"] %}
+        <tr>
+          <td>
+            <strong>{{ st.full_name }}</strong>
+            <div class="field-hint">{{ st.email }}</div>
+          </td>
+          <td>{{ st.branch }}</td>
+          <td>{{ st.target_role }}</td>
+          <td class="num-col"><strong>{{ st.overall_score }}%</strong></td>
+          <td class="num-col">{{ st.skill_score }}%</td>
+          <td class="num-col">{{ st.quiz_score }}%</td>
+          <td class="num-col">{{ st.resume_score }}%</td>
+          <td>
+            {% if st.is_at_risk %}
+            <span class="status-risk">At Risk</span>
+            <div class="field-hint">{{ st.risk_reasons[0] if st.risk_reasons else "Low readiness" }}</div>
+            {% else %}
+            <span class="status-ready">On Track</span>
+            <div class="field-hint">{{ st.top_gaps | join(", ") if st.top_gaps else "Core benchmarks met" }}</div>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if students_page.total_pages > 1 %}
+  <nav aria-label="Pagination" class="form-inline" style="margin-top: 1rem;">
+    {% if students_page.page > 1 %}
+    <a class="btn btn-secondary btn-sm" href="?page={{ students_page.page - 1 }}{% if selected_role_id %}&amp;role_id={{ selected_role_id }}{% endif %}{% if selected_branch %}&amp;branch={{ selected_branch }}{% endif %}{% if risk_only %}&amp;risk_only=true{% endif %}">Previous</a>
+    {% endif %}
+    {% if students_page.page < students_page.total_pages %}
+    <a class="btn btn-secondary btn-sm" href="?page={{ students_page.page + 1 }}{% if selected_role_id %}&amp;role_id={{ selected_role_id }}{% endif %}{% if selected_branch %}&amp;branch={{ selected_branch }}{% endif %}{% if risk_only %}&amp;risk_only=true{% endif %}">Next</a>
+    {% endif %}
+  </nav>
+  {% endif %}
+  {% else %}
+  <p style="color: var(--text-secondary);">No students match the current filter criteria.</p>
+  {% endif %}
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/chart.umd.min.js?v={{ static_version }}" defer></script>
+<script src="/static/js/charts.js?v={{ static_version }}" defer></script>
+{% endblock %}

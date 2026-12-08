@@ -1,0 +1,1 @@
+"""PlacementPilot FastAPI application package."""

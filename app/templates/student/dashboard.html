@@ -1,0 +1,283 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="section-header">
+  <div>
+    <h1 style="font-size: 1.6rem;">Placement Readiness Overview</h1>
+    <p class="meta-line">
+      <span>{{ user.target_role.title if user.target_role else "Select Target Role" }}</span>
+      <span aria-hidden="true">&middot;</span>
+      <span>Formula: 45% Skills + 35% Quiz + 20% Resume ATS</span>
+    </p>
+  </div>
+  <form id="role-switch-form" class="form-inline">
+    <div class="form-row">
+      <label for="target-role-select" class="sr-only">Target Role</label>
+      <select id="target-role-select" name="target_role_id" aria-label="Target Placement Role">
+        {% for role in roles %}
+        <option value="{{ role.id }}" {% if user.target_role_id == role.id %}selected{% endif %}>
+          {{ role.title }}
+        </option>
+        {% endfor %}
+      </select>
+    </div>
+    <button type="submit" class="btn btn-secondary">Update Role</button>
+  </form>
+</div>
+
+<div id="dash-alert" class="alert" role="alert" aria-live="polite" hidden></div>
+
+<!-- 4-Column KPI Strip -->
+<section class="grid-kpis" aria-label="Readiness metrics summary">
+  <div class="surface">
+    <p class="kpi-label">Overall Readiness</p>
+    <p class="kpi-value tabular-nums">{{ breakdown.overall_score }}%</p>
+    <p class="kpi-sub">
+      {% if breakdown.overall_score >= 70 %}
+      <span class="status-ready">Status: Placement Ready</span>
+      {% elif breakdown.is_at_risk %}
+      <span class="status-risk">Status: At Risk (&lt; 50% or core gaps)</span>
+      {% else %}
+      <span class="status-focus">Status: Developing</span>
+      {% endif %}
+    </p>
+  </div>
+  <div class="surface">
+    <p class="kpi-label">Skill Match (45%)</p>
+    <p class="kpi-value tabular-nums">{{ breakdown.skill_score }}%</p>
+    <p class="kpi-sub">{{ user.skills | length }} skills logged</p>
+  </div>
+  <div class="surface">
+    <p class="kpi-label">Adaptive Quiz (35%)</p>
+    <p class="kpi-value tabular-nums">{{ breakdown.quiz_score }}%</p>
+    <p class="kpi-sub">{% if breakdown.has_quiz_history %}Difficulty-weighted accuracy{% else %}No quiz completed yet{% endif %}</p>
+  </div>
+  <div class="surface">
+    <p class="kpi-label">Resume ATS (20%)</p>
+    <p class="kpi-value tabular-nums">{{ breakdown.resume_score }}%</p>
+    <p class="kpi-sub">{% if latest_resume %}Last scan: {{ latest_resume.filename }}{% else %}No resume analyzed yet{% endif %}</p>
+  </div>
+</section>
+
+<!-- Gauge + Coaching Explanation -->
+<section class="grid-2">
+  <div class="surface">
+    <h2 style="font-size: 1.15rem; margin-bottom: 1rem;">Readiness Score Gauge</h2>
+    {% set dash_offset = 339.292 - (339.292 * (breakdown.overall_score / 100.0)) %}
+    <div class="gauge-wrap">
+      <svg
+        class="gauge-svg"
+        viewBox="0 0 130 130"
+        role="img"
+        aria-label="Readiness score gauge showing {{ breakdown.overall_score }} out of 100"
+      >
+        <circle cx="65" cy="65" r="54" fill="none" stroke="var(--bg-subtle)" stroke-width="12" />
+        <circle
+          cx="65"
+          cy="65"
+          r="54"
+          fill="none"
+          stroke="var(--accent)"
+          stroke-width="12"
+          stroke-linecap="round"
+          stroke-dasharray="339.292"
+          stroke-dashoffset="{{ '%.2f' | format(dash_offset) }}"
+          transform="rotate(-90 65 65)"
+        />
+        <text
+          x="65"
+          y="64"
+          text-anchor="middle"
+          font-family="JetBrains Mono, monospace"
+          font-size="24"
+          font-weight="700"
+          fill="var(--text-primary)"
+        >
+          {{ breakdown.overall_score | int }}
+        </text>
+        <text
+          x="65"
+          y="84"
+          text-anchor="middle"
+          font-family="DM Sans, sans-serif"
+          font-size="11"
+          fill="var(--text-muted)"
+        >
+          out of 100
+        </text>
+      </svg>
+
+      <div style="flex: 1; min-width: 200px;">
+        {% if breakdown.is_at_risk %}
+        <div class="alert alert-warning" style="margin-bottom: 0.75rem;">
+          <strong>Early Intervention Triggered:</strong>
+          <ul style="margin: 0.35rem 0 0 1.2rem; padding: 0;">
+            {% for reason in breakdown.risk_reasons %}
+            <li>{{ reason }}</li>
+            {% endfor %}
+          </ul>
+        </div>
+        {% else %}
+        <p style="color: var(--text-secondary); font-size: 0.92rem;">
+          Your composite score combines weighted skill benchmarks, adaptive quiz accuracy, and ATS resume keyword alignment.
+        </p>
+        {% endif %}
+        <div class="form-inline">
+          <a href="/student/quiz" class="btn btn-primary btn-sm">Take Adaptive Quiz</a>
+          <a href="/student/resume" class="btn btn-secondary btn-sm">Analyze Resume</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="surface">
+    <div class="section-header" style="margin-bottom: 0.5rem;">
+      <h2 style="font-size: 1.15rem;">Readiness Coaching Feedback</h2>
+      <button id="ai-coach-btn" type="button" class="btn btn-secondary btn-sm">
+        Generate Explanation
+      </button>
+    </div>
+    <p class="field-hint" style="margin-bottom: 0.75rem;">
+      {% if has_gemini %}
+      Uses configured AI coaching with automatic deterministic fallback.
+      {% else %}
+      Deterministic rule-based advisor analyzing your skill gaps and resume keywords.
+      {% endif %}
+    </p>
+    <div id="ai-coach-output" aria-live="polite" style="color: var(--text-secondary); font-size: 0.9375rem;">
+      {% if latest_resume and latest_resume.ai_feedback %}
+      <p>{{ latest_resume.ai_feedback }}</p>
+      {% else %}
+      <p>Click <strong>Generate Explanation</strong> for tailored action items based on your current scores and gaps.</p>
+      {% endif %}
+    </div>
+  </div>
+</section>
+
+<!-- Skill Gaps & Next Study Tasks -->
+<section class="grid-2">
+  <div class="surface">
+    <div class="section-header">
+      <h2 style="font-size: 1.15rem;">Role Skill-Gap Breakdown</h2>
+      <a href="/student/skills" class="btn btn-secondary btn-sm">Edit Skills</a>
+    </div>
+    {% if breakdown.gap_details %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Skill</th>
+            <th class="num-col">Weight</th>
+            <th class="num-col">Yours / Target</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for g in breakdown.gap_details %}
+          <tr>
+            <td>{{ g.skill_name }}</td>
+            <td class="num-col">{{ g.weight }}%</td>
+            <td class="num-col">{{ g.current_proficiency }} / {{ g.required_proficiency }}</td>
+            <td>
+              {% if g.gap_levels == 0 %}
+              <span class="status-ready">Met</span>
+              {% elif g.gap_levels == 1 %}
+              <span class="status-focus">Gap: 1 lvl</span>
+              {% else %}
+              <span class="status-risk">Gap: {{ g.gap_levels }} lvls</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p style="color: var(--text-muted);">Select a target role above to compare required competencies.</p>
+    {% endif %}
+  </div>
+
+  <div class="surface">
+    <div class="section-header">
+      <h2 style="font-size: 1.15rem;">Priority Study Tasks</h2>
+      <a href="/student/study-plan" class="btn btn-secondary btn-sm">Open Study Plan ({{ study_completed }}/{{ study_total }})</a>
+    </div>
+    {% if next_tasks %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Week</th>
+            <th>Action Item</th>
+            <th class="num-col">Hours</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in next_tasks %}
+          <tr>
+            <td class="tabular-nums">W{{ item.week_number }}</td>
+            <td>{{ item.action_title }}</td>
+            <td class="num-col">{{ item.hours_allocated }}h</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p style="color: var(--text-secondary);">
+      No pending study tasks yet. Generate your personalized 4-week study plan to prioritize your weakest high-weight skills.
+    </p>
+    <a href="/student/study-plan" class="btn btn-primary btn-sm">Generate Study Plan</a>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    const alertEl = document.getElementById("dash-alert");
+    const roleForm = document.getElementById("role-switch-form");
+    const coachBtn = document.getElementById("ai-coach-btn");
+    const coachOut = document.getElementById("ai-coach-output");
+
+    roleForm.addEventListener("submit", async function (e) {
+      e.preventDefault();
+      window.PP.clearAlert(alertEl);
+      const roleId = Number(document.getElementById("target-role-select").value);
+      try {
+        await window.PP.apiFetch("/api/student/profile", {
+          method: "PUT",
+          body: JSON.stringify({ target_role_id: roleId }),
+        });
+        window.location.reload();
+      } catch (err) {
+        window.PP.showAlert(alertEl, err.message, "error");
+      }
+    });
+
+    coachBtn.addEventListener("click", async function () {
+      coachBtn.disabled = true;
+      coachBtn.textContent = "Analyzing...";
+      try {
+        const res = await window.PP.apiFetch("/api/student/ai-feedback", { method: "POST" });
+        const label = res.source === "gemini_ai" ? "AI Mentor Insight" : "Rule-Based Mentor Insight";
+        coachOut.textContent = "";
+        const title = document.createElement("p");
+        title.style.fontWeight = "600";
+        title.style.color = "var(--text-primary)";
+        title.textContent = label;
+        const body = document.createElement("p");
+        body.textContent = res.feedback;
+        coachOut.appendChild(title);
+        coachOut.appendChild(body);
+      } catch (err) {
+        window.PP.showAlert(alertEl, err.message, "error");
+      } finally {
+        coachBtn.disabled = false;
+        coachBtn.textContent = "Generate Explanation";
+      }
+    });
+  });
+</script>
+{% endblock %}

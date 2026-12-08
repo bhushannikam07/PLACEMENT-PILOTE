@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+
+{% block public_content %}
+<section class="landing-hero">
+  <div class="grid-hero">
+    <div>
+      <p class="meta-line" style="margin-bottom: 0.75rem;">
+        <span>Campus Career Readiness</span>
+        <span aria-hidden="true">&middot;</span>
+        <span>Student &amp; Placement Cell Platform</span>
+      </p>
+      <h1 style="font-size: clamp(2rem, 4vw, 3rem); margin-bottom: 1rem;">
+        Measure placement readiness with transparent skills, resume, and adaptive quiz analytics.
+      </h1>
+      <p style="color: var(--text-secondary); font-size: 1.05rem; max-width: 60ch; margin-bottom: 1.5rem;">
+        Final-year students pinpoint exact skill gaps for their target engineering or analytics role and follow a prioritized weekly study plan. Placement officers monitor cohort readiness, spot at-risk students early, and export reports.
+      </p>
+      <div class="form-inline">
+        <a href="/login" class="btn btn-primary">Explore Demo Accounts</a>
+        <a href="/register" class="btn btn-secondary">Register as Student</a>
+      </div>
+    </div>
+
+    <div class="surface">
+      <h2 style="font-size: 1.15rem; margin-bottom: 0.75rem;">Transparent Readiness Formula</h2>
+      <p class="field-hint" style="margin-bottom: 1rem;">
+        Every student receives an auditable 0&ndash;100 readiness score updated automatically after skill edits, resume scans, and quizzes:
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Component</th>
+              <th class="num-col">Weight</th>
+              <th>Signal Source</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Skill Match</td>
+              <td class="num-col">45%</td>
+              <td>Self-rated skills vs. target role</td>
+            </tr>
+            <tr>
+              <td>Mock Quiz</td>
+              <td class="num-col">35%</td>
+              <td>Difficulty-weighted accuracy</td>
+            </tr>
+            <tr>
+              <td>Resume ATS</td>
+              <td class="num-col">20%</td>
+              <td>Keywords, sections, verbs, impact</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid-2" style="margin-top: 2rem;">
+    <section class="surface" aria-labelledby="student-flow-heading">
+      <h2 id="student-flow-heading" style="font-size: 1.2rem;">For Final-Year Students</h2>
+      <p style="color: var(--text-secondary);">
+        Benchmark skills against industry role blueprints, score your resume with rule-based ATS diagnostics, practice with a 72-question adaptive quiz bank, and track your weekly study roadmap.
+      </p>
+    </section>
+    <section class="surface" aria-labelledby="tpo-flow-heading">
+      <h2 id="tpo-flow-heading" style="font-size: 1.2rem;">For Training &amp; Placement Offices</h2>
+      <p style="color: var(--text-secondary);">
+        Inspect cohort-wide readiness distributions, pinpoint recurring skill deficits across branches, flag at-risk students using deterministic criteria, and export CSV reports for mentoring interventions.
+      </p>
+    </section>
+  </div>
+
+  <section class="surface" aria-labelledby="roles-heading">
+    <h2 id="roles-heading" style="font-size: 1.15rem; margin-bottom: 0.75rem;">Supported Placement Role Blueprints</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Target Role</th>
+            <th>Core Focus</th>
+            <th class="num-col">Tracked Skills</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for role in roles %}
+          <tr>
+            <td><strong>{{ role.title }}</strong></td>
+            <td style="color: var(--text-secondary);">{{ role.description }}</td>
+            <td class="num-col">{{ role.required_skills_json | length }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</section>
+{% endblock %}

@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{{ page_title }}</title>
+    <meta name="description" content="PlacementPilot — Campus placement readiness, ATS resume scoring, skill-gap analytics, adaptive quizzes, and TPO cohort intelligence." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&family=Plus+Jakarta+Sans:wght@600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem("pp_theme");
+          if (saved === "dark" || (!saved && window.matchMedia("(prefers-color-scheme: dark)").matches)) {
+            document.documentElement.classList.add("dark");
+          }
+        } catch (e) {}
+      })();
+    </script>
+    <link rel="stylesheet" href="/static/css/styles.css?v={{ static_version }}" />
+  </head>
+  <body>
+    <a href="#main-content" class="skip-link">Skip to main content</a>
+
+    {% if user %}
+    <div class="app-shell">
+      <aside id="app-sidebar" class="sidebar" aria-label="Workspace navigation">
+        <a href="{% if user.role == 'admin' %}/admin/dashboard{% else %}/student/dashboard{% endif %}" class="brand-mark">
+          PlacementPilot
+        </a>
+
+        <nav class="sidebar-nav" aria-label="Primary sections">
+          {% if user.role == 'admin' %}
+          <a href="/admin/dashboard" class="nav-link" {% if active_nav == 'admin' %}aria-current="page"{% endif %}>
+            Cohort Analytics
+          </a>
+          {% else %}
+          <a href="/student/dashboard" class="nav-link" {% if active_nav == 'dashboard' %}aria-current="page"{% endif %}>
+            Readiness Overview
+          </a>
+          <a href="/student/skills" class="nav-link" {% if active_nav == 'skills' %}aria-current="page"{% endif %}>
+            Skills &amp; Gap Matrix
+          </a>
+          <a href="/student/resume" class="nav-link" {% if active_nav == 'resume' %}aria-current="page"{% endif %}>
+            Resume ATS Analyzer
+          </a>
+          <a href="/student/quiz" class="nav-link" {% if active_nav == 'quiz' %}aria-current="page"{% endif %}>
+            Adaptive Mock Quiz
+          </a>
+          <a href="/student/study-plan" class="nav-link" {% if active_nav == 'study-plan' %}aria-current="page"{% endif %}>
+            Weekly Study Plan
+          </a>
+          {% endif %}
+        </nav>
+
+        <div class="meta-line" style="padding: 0.5rem;">
+          <span>{{ user.full_name }}</span>
+          <span aria-hidden="true">&middot;</span>
+          <span>{% if user.role == 'admin' %}TPO Admin{% else %}{{ user.branch }} {{ user.graduation_year }}{% endif %}</span>
+        </div>
+      </aside>
+
+      <div class="main-column">
+        <header class="topbar">
+          <div class="topbar-left">
+            <button
+              id="mobile-menu-btn"
+              type="button"
+              class="btn btn-secondary btn-sm mobile-menu-btn"
+              aria-expanded="false"
+              aria-controls="app-sidebar"
+            >
+              Menu
+            </button>
+            <p class="topbar-title">{{ page_title.split(' — ')[0] }}</p>
+          </div>
+          <div class="topbar-actions">
+            <button id="theme-toggle-btn" type="button" class="btn btn-secondary btn-sm" aria-pressed="false">
+              Dark Theme
+            </button>
+            <button id="logout-btn" type="button" class="btn btn-secondary btn-sm">
+              Sign Out
+            </button>
+          </div>
+        </header>
+
+        <main id="main-content" class="page-content" tabindex="-1">
+          {% block content %}{% endblock %}
+        </main>
+
+        <footer class="site-footer">
+          <span>PlacementPilot Campus Readiness Platform</span>
+          <span>Transparent scoring &middot; WCAG 2.1 AA</span>
+        </footer>
+      </div>
+    </div>
+    {% else %}
+    <header class="topbar">
+      <div class="topbar-left">
+        <a href="/" class="brand-mark">PlacementPilot</a>
+      </div>
+      <nav aria-label="Public navigation" class="topbar-actions">
+        <button id="theme-toggle-btn" type="button" class="btn btn-secondary btn-sm" aria-pressed="false">
+          Dark Theme
+        </button>
+        <a href="/login" class="btn btn-secondary btn-sm">Sign In</a>
+        <a href="/register" class="btn btn-primary btn-sm">Student Signup</a>
+      </nav>
+    </header>
+
+    <main id="main-content" tabindex="-1">
+      {% block public_content %}{% endblock %}
+    </main>
+
+    <footer class="site-footer">
+      <span>PlacementPilot Campus Readiness Platform</span>
+      <span>Built for final-year students and Training &amp; Placement Offices</span>
+    </footer>
+    {% endif %}
+
+    <script src="/static/js/app.js?v={{ static_version }}" defer></script>
+    {% block scripts %}{% endblock %}
+  </body>
+</html>
